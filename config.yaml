@@ -1,0 +1,203 @@
+window_title: "Firestone"
+window_size: [788, 599]   # розмір вікна гри; шаблони зняті при ньому - бот сам повертає цей розмір
+threshold: 0.85
+thresholds:            # окремі пороги для шаблонів, що "плавають"
+  badge: 0.75            # червоний дзвіночок-сповіщення
+  btn_city: 0.72          # написи справа (фон за ними змінюється: ліс, осінь...)
+  btn_map: 0.75
+  btn_guild: 0.8
+  building_engineer: 0.8
+  building_battles: 0.8
+  building_alchemist: 0.8
+  building_oracle: 0.8
+  building_library: 0.8
+  building_dragon: 0.8
+  mission_spyglass: 0.6   # іконки пульсують; хибний клік безпечний - без зеленої
+  mission_scroll: 0.6     # "Почати місію" бот просто закриє попап
+  mission_sword: 0.6
+  mission_dragon: 0.6
+  mission_paw: 0.6
+  mission_wheel: 0.6
+  squads_0: 0.9
+  squads_1: 0.9
+  building_guild: 0.8
+  guild_label: 0.85
+  research_tab_firestone: 0.8
+  node_health: 0.92        # вузол на "Макс. рівень" дає 0.88 - його не чіпати
+click_delay: 0.9       # пауза після кліку, сек (анімації відкриття вікон)
+interval: 300          # пауза між проходами, сек; кожен прохід виконує всі завдання по черзі
+
+home_markers: [btn_map, btn_guild]    # написи "Мапа" і "Гільдія" справа (досить будь-якого) + жодного хрестика
+                                      # ("Місто" не беремо: на деяких фонах погано впізнається)
+fallbacks:                            # якщо шаблон не знайдено - клік відносно іншого: [шаблон, dx, dy]
+  btn_city: [btn_map, 0, -52]         # "Місто" - кнопка над "Мапа"
+close_buttons: [close_orange, close_popup2]
+
+# Кроки:
+#   click: шаблон            [optional: true] [retry: сек - почекати появи]
+#   click_all: шаблон        max: N  after_each: [шаблон]  - тиснути поки є
+#   click: ...  badge: [dx, dy] - заходити лише якщо є значок-дзвіночок у точці ціль+[dx,dy]
+#   click: ...  verify: true - якщо кнопка лишилась на місці, клікнути ще (до 2 разів)
+#   click_all: ...  area: [x0,y0,x1,y1] - шукати лише в цій частині вікна (частки 0..1)
+#   try_each: [шаблони]      confirm: шаблон  order: priority|left_to_right  max: N  max_fails: N  stop_if: шаблон
+#                            require: шаблон (без нього - стоп)  remember_fails: сек
+#   city_round: {title: шаблон, visits: [{name, building, badge: [dx,dy], steps}]}
+#                            - обхід будівель міста без виходу на головний екран
+#   wait: сек
+#   map_home: true           - поставити карту в положення з templates/map_ref.png
+#   city_round -> visits -> done_if: шаблон  recheck_after_min: хв - після успішного кліку
+#                            по done_if не заходити N хв (далі - знову в кожному проході)
+# Безпека: шаблонів "Прискорити", "Завершити миттєво", "Скасувати" немає і не буде.
+
+tasks:
+  # Один захід у місто: бот дивиться на значки біля всіх будівель і заходить лише туди,
+  # де значок є; після кожної будівлі повертається в місто (не на головний екран).
+  - name: "Місто"
+    steps:
+      - {click: btn_city}
+      - city_round: true
+        title: city_title                              # банер "Місто - Ірongard"
+        visits:
+          - name: "Інженер"
+            building: label_engineer                   # табличка з назвою: однакова в усіх темах (зима/літо)
+            click_offset: [-1, -40]                    # клік у будівлю над табличкою
+            badge: [48, -14]                            # значок будівлі (часто це Гараж)
+            done_if: engineer_claim                    # успішний клік "Забрати" = інструменти зібрано
+            recheck_after_min: 355                     # після збору не заходити 355 хв (таймер 6 год), потім -
+                                                       # перевіряти в кожному проході, поки знову не збере;
+                                                       # час збору зберігається в state.json (переживає перезапуск)
+            steps:
+              - {click: popup_engineer, retry: 3, verify: true, badge: [68, -67]}   # значок саме на картці "Інженер"
+              - {wait: 1.5}
+              - {click: engineer_claim, optional: true}
+
+          - name: "Кампанія"
+            building: label_battles
+            click_offset: [0, -39]
+            badge: [46, -14]
+            steps:
+              - {click: popup_campaign, retry: 3}
+              - {wait: 1.5}
+              - {click: campaign_claim, optional: true}
+
+          - name: "Дослідження"
+            building: label_library
+            click_offset: [1, -33]
+            badge: [40, -15]
+            steps:
+              - {wait: 1}
+              # бібліотека іноді відкривається на вкладці "Метеорит" - перейти на "Firestone"
+              # (якщо вона вже вибрана - повторний клік нічого не змінює)
+              - {click: research_tab_firestone, optional: true}
+              - {wait: 1}
+              - {click_all: research_claim, max: 2}
+              - try_each: ["@research_nodes"]          # будь-який доступний вузол (синя картка зі шкалою N/M), у будь-якому дереві
+                confirm: research_start
+                require: research_free_slot            # "Виберіть дослідження Firestone." - є вільний слот
+                order: left_to_right
+                max: 2
+                max_fails: 2
+                label: "дослідження"
+
+          - name: "Алхімік"
+            building: label_alchemist
+            click_offset: [0, -40]
+            badge: [47, -15]
+            steps:
+              - {wait: 1}
+              - {click_all: alchemy_claim, max: 2}
+              - {wait: 1}
+              - {click_all: alchemy_start, max: 2, area: [0, 0, 0.78, 1]}   # лише перші 2 слоти
+
+          - name: "Оракул"
+            building: label_oracle
+            click_offset: [-2, -43]
+            badge: [47, -14]
+            steps:
+              - {click: oracle_rituals, retry: 3, verify: true}
+              - {wait: 1}
+              - {click_all: ritual_claim, max: 4}      # 4 ритуали (Гармонія, Спокій, Послух, Концентрація)
+              - {wait: 1.5}
+              - {click: ritual_start, optional: true}
+
+          - name: "Дракон"
+            building: label_dragon                     # Чарівний квартал
+            click_offset: [3, -59]
+            badge: [55, -15]
+            steps:
+              - {wait: 1.5}
+              # портрет дракона внизу (змінюється з еволюцією); не знайшли - дракон і так
+              # вибраний першим, тож просто пробуємо "Тренувати"
+              - {click: dragon_portrait, retry: 3, optional: true}
+              - {wait: 1}
+              - {click: dragon_train, optional: true}  # "Тренувати" (не "Просвітлення" - воно за самоцвіти)
+
+          - name: "Експедиції гільдії"
+            building: label_guild                      # табличка "Гільдія": портал анімований, табличка - ні
+            click_offset: [1, -50]                    # клік у портал над табличкою
+                                                       # без значка: значок гільдії буває й про інше
+            steps:
+              # у гільдії: заходити в "Експедиції" лише якщо на табличці є дзвіночок
+              - {click: guild_expeditions, retry: 3, badge: [52, 30]}
+              - {wait: 1}
+              - {click: expedition_claim, optional: true}
+              - {wait: 1}
+              - {click: expedition_start, optional: true}
+
+  - name: "Місії"
+    steps:
+      - {click: btn_map}
+      - {wait: 1.5}
+      # карту в еталонне положення (templates/map_ref.png; якщо файлу немає - запише поточне)
+      - {map_home: true, avoid: [mission_spyglass, mission_scroll, mission_sword, mission_dragon, mission_wheel, mission_paw, mission_claim]}
+      - &mission_claim {click_all: mission_claim, max: 7, after_each: [reward_ok]}
+      - &mission_try
+        try_each: [mission_spyglass, mission_scroll, mission_sword, mission_dragon, mission_wheel, mission_paw]
+        heavy: [mission_dragon, mission_wheel, mission_paw]   # потребують 2 вільні загони (решта - 1)
+        free_count: {0: squads_0, 1: squads_1}        # лічильник "0/7", "1/7" над картою
+        free_area: [0.55, 0.04, 0.7, 0.12]            # де він у вікні (частки)
+        confirm: mission_start
+        order: priority
+        max: 7
+        max_fails: 6
+        stop_if: mission_no_squads                    # "У вас недостатньо загонів."
+        skip_flagged: true                            # немає плашки з таймером під іконкою = місія вже йде
+        remember_fails: 1800                          # місія ще йде - не відкривати її 30 хв
+        label: "місії"
+      # Карта не вміщається на екран. Якщо видимі місії скінчились, а загони ще є -
+      # тягнемо карту до кожного кута (впирається в край) і повторюємо збір + запуск.
+      # drag: [dx, dy] - частки вікна; мишу тягнемо вліво -> бачимо правий край.
+      - pan: true
+        disabled: false                                # вимкнено поки що
+        avoid: [mission_spyglass, mission_scroll, mission_sword, mission_dragon, mission_wheel, mission_paw, mission_claim]
+        views:
+          # Карта лише трохи більша за екран (~100-150 пікс. у кожен бік) і НЕ впирається
+          # в край (можна витягти в порожній океан) - тому малі кроки (~120x100 пікс.),
+          # а наприкінці бот ставить карту в еталонне положення (templates/map_ref.png).
+          - {name: "праворуч-внизу", drag: [-0.15, -0.17]}
+          - {name: "праворуч-вгорі", drag: [0, 0.34]}
+          - {name: "ліворуч-вгорі", drag: [0.3, 0]}
+          - {name: "ліворуч-внизу", drag: [0, -0.34]}
+        steps:
+          - *mission_claim
+          - *mission_try
+
+  - name: "Щоденні нагороди"
+    disabled: true                                    # шлях ще не записаний
+    steps: []
+
+# Статистика: які успішні кліки рахувати і як підписувати (виводиться після кожного проходу)
+stats:
+  engineer_claim: "Інженер: інструменти зібрано"
+  campaign_claim: "Кампанія: здобич зібрано"
+  expedition_claim: "Експедиції: зібрано"
+  expedition_start: "Експедиції: запущено"
+  research_claim: "Дослідження: зібрано"
+  research_start: "Дослідження: запущено"
+  alchemy_claim: "Алхімік: зібрано"
+  alchemy_start: "Алхімік: запущено"
+  ritual_claim: "Оракул: ритуалів зібрано"
+  ritual_start: "Оракул: ритуалів запущено"
+  mission_claim: "Місії: зібрано"
+  mission_start: "Місії: запущено"
+  dragon_train: "Дракон: тренувань"

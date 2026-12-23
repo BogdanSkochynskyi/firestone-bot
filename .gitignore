@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Runtime files written by the bot
+bot.log
+state.json
+debug/
+
+# Screen recordings used to cut templates (large)
+myexamples/
+
+# OS
+.DS_Store
+Thumbs.db
