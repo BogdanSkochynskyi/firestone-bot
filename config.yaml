@@ -6,12 +6,6 @@ thresholds:            # окремі пороги для шаблонів, що
   btn_city: 0.72          # написи справа (фон за ними змінюється: ліс, осінь...)
   btn_map: 0.75
   btn_guild: 0.8
-  building_engineer: 0.8
-  building_battles: 0.8
-  building_alchemist: 0.8
-  building_oracle: 0.8
-  building_library: 0.8
-  building_dragon: 0.8
   mission_spyglass: 0.6   # іконки пульсують; хибний клік безпечний - без зеленої
   mission_scroll: 0.6     # "Почати місію" бот просто закриє попап
   mission_sword: 0.6
@@ -20,10 +14,7 @@ thresholds:            # окремі пороги для шаблонів, що
   mission_wheel: 0.6
   squads_0: 0.9
   squads_1: 0.9
-  building_guild: 0.8
-  guild_label: 0.85
   research_tab_firestone: 0.8
-  node_health: 0.92        # вузол на "Макс. рівень" дає 0.88 - його не чіпати
 click_delay: 0.9       # пауза після кліку, сек (анімації відкриття вікон)
 interval: 300          # пауза між проходами, сек; кожен прохід виконує всі завдання по черзі
 
